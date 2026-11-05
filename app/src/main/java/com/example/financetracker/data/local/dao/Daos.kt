@@ -119,6 +119,9 @@ interface TransactionDao {
     @Query("UPDATE transactions SET isDeleted = 1, isSynced = 0, updatedAt = :timestamp WHERE id = :id")
     suspend fun softDelete(id: String, timestamp: Long): Int
 
+    @Query("UPDATE transactions SET isDeleted = 1, isSynced = 0, updatedAt = :timestamp WHERE id IN (:ids)")
+    suspend fun softDeleteBatch(ids: List<String>, timestamp: Long): Int
+
     @Query("UPDATE transactions SET isSynced = 1 WHERE id IN (:ids)")
     suspend fun markAsSynced(ids: List<String>): Int
 }

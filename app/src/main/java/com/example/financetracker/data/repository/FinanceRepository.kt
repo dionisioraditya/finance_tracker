@@ -125,6 +125,11 @@ class FinanceRepository(
         transactionDao.softDelete(id, System.currentTimeMillis())
     }
 
+    suspend fun deleteTransactions(ids: List<String>) = withContext(Dispatchers.IO) {
+        if (ids.isEmpty()) return@withContext
+        transactionDao.softDeleteBatch(ids, System.currentTimeMillis())
+    }
+
     suspend fun saveMonthlyBudget(
         userId: Long,
         month: String,
