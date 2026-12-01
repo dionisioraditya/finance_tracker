@@ -24,6 +24,7 @@ import androidx.compose.material.icons.rounded.CloudSync
 import androidx.compose.material.icons.rounded.ExitToApp
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -35,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.example.financetracker.core.datastore.UserPreferences
 import com.example.financetracker.core.designsystem.FintechColors
@@ -43,6 +45,7 @@ import com.example.financetracker.core.designsystem.components.FintechButton
 import com.example.financetracker.core.designsystem.components.FintechCard
 import com.example.financetracker.core.designsystem.components.MetricBadge
 import com.example.financetracker.core.designsystem.components.MetricBadgeType
+import com.example.financetracker.core.designsystem.components.ScrollableGradientContainer
 import com.example.financetracker.data.repository.AuthRepository
 import com.example.financetracker.data.repository.FinanceRepository
 import kotlinx.coroutines.launch
@@ -52,29 +55,39 @@ fun SettingsScreen(
     authRepository: AuthRepository,
     financeRepository: FinanceRepository,
     userPreferences: UserPreferences,
+    isActive: Boolean = true,
     onManageCategories: () -> Unit = {},
     onLogout: () -> Unit
 ) {
     val coroutineScope = rememberCoroutineScope()
+    val scrollState = rememberScrollState()
     val userName by authRepository.userName.collectAsState(initial = "User")
     val userEmail by authRepository.userEmail.collectAsState(initial = "")
     val lastSync by userPreferences.lastSyncTimestamp.collectAsState(initial = null)
     var isSyncing by remember { mutableStateOf(false) }
     var syncMessage by remember { mutableStateOf<String?>(null) }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 20.dp)
-            .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ScrollableGradientContainer(
+        scrollOffsetPx = { scrollState.value.toFloat() },
+        isActiveForStatusBar = isActive
     ) {
-        Spacer(modifier = Modifier.height(14.dp))
-        Text(
-            text = "Pengaturan & Akun",
-            style = FintechTypography.headlineMedium,
-            color = FintechColors.TextInverse
-        )
+        Scaffold(
+            containerColor = Color.Transparent
+        ) { innerPadding ->
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .padding(horizontal = 20.dp)
+                    .verticalScroll(scrollState),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = "Pengaturan & Akun",
+                    style = FintechTypography.headlineMedium,
+                    color = FintechColors.TextInverse
+                )
 
         // Profile Card
         FintechCard(
@@ -248,5 +261,7 @@ fun SettingsScreen(
         )
 
         Spacer(modifier = Modifier.height(80.dp))
+            }
+        }
     }
 }

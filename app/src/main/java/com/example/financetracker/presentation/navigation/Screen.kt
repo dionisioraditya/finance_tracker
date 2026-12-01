@@ -14,6 +14,7 @@ sealed class Screen(val route: String, val title: String, val icon: ImageVector?
     data object Transactions : Screen("transactions", "Riwayat", Icons.Rounded.History)
     data object Settings : Screen("settings", "Pengaturan", Icons.Rounded.Settings)
     data object ManageCategories : Screen("manage_categories", "Kelola Kategori")
+    data object MonthlyReport : Screen("monthly_report", "Laporan Bulanan")
 
     companion object {
         val bottomNavItems: List<Screen>

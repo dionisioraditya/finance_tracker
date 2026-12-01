@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
@@ -42,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.financetracker.core.designsystem.FintechColors
@@ -49,6 +51,8 @@ import com.example.financetracker.core.designsystem.FintechTypography
 import com.example.financetracker.core.designsystem.components.FintechCard
 import com.example.financetracker.core.designsystem.components.MetricBadge
 import com.example.financetracker.core.designsystem.components.MetricBadgeType
+import com.example.financetracker.core.designsystem.components.ScrollableGradientContainer
+import com.example.financetracker.core.designsystem.components.rememberLazyListScrollOffsetTracker
 import com.example.financetracker.core.util.Formatters
 import com.example.financetracker.data.repository.FinanceRepository
 import com.example.financetracker.presentation.transaction.AddTransactionSheet
@@ -58,8 +62,11 @@ import kotlinx.coroutines.launch
 @Composable
 fun ColdWalletScreen(
     userId: Long,
-    financeRepository: FinanceRepository
+    financeRepository: FinanceRepository,
+    isActive: Boolean = true,
+    onOpenMonthlyReport: (String) -> Unit = {}
 ) {
+    val scrollTracker = rememberLazyListScrollOffsetTracker()
     var selectedTab by remember { mutableIntStateOf(0) } // 0: Sisa Bulanan, 1: Mutasi Eksternal
     var isAddSheetVisible by remember { mutableStateOf(false) }
 
@@ -82,17 +89,23 @@ fun ColdWalletScreen(
     val netExternalProfit = externalInflow - externalOutflow
     val totalColdWalletBalance = accumulatedMonthly + netExternalProfit
 
-    Scaffold(
-        containerColor = androidx.compose.ui.graphics.Color.Transparent
-    ) { innerPadding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(horizontal = 20.dp),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 90.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
+    ScrollableGradientContainer(
+        scrollOffsetPx = { scrollTracker.scrollOffsetPx },
+        isActiveForStatusBar = isActive,
+        modifier = Modifier.nestedScroll(scrollTracker.nestedScrollConnection)
+    ) {
+        Scaffold(
+            containerColor = androidx.compose.ui.graphics.Color.Transparent
+        ) { innerPadding ->
+            LazyColumn(
+                state = scrollTracker.listState,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .padding(horizontal = 20.dp),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 90.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
             item {
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
@@ -240,7 +253,8 @@ fun ColdWalletScreen(
                     items(rollovers) { rollover ->
                         FintechCard(
                             modifier = Modifier.fillMaxWidth(),
-                            contentPadding = 14.dp
+                            contentPadding = 14.dp,
+                            onClick = { onOpenMonthlyReport(rollover.month) }
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -258,6 +272,21 @@ fun ColdWalletScreen(
                                         style = FintechTypography.bodySmall,
                                         color = FintechColors.TextSecondary
                                     )
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(
+                                            text = "Lihat laporan",
+                                            style = FintechTypography.labelSmall,
+                                            color = FintechColors.Primary,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                                            contentDescription = null,
+                                            tint = FintechColors.Primary,
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                    }
                                 }
 
                                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -369,5 +398,6 @@ fun ColdWalletScreen(
                 onDismiss = { isAddSheetVisible = false }
             )
         }
+    }
     }
 }

@@ -46,6 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.financetracker.core.designsystem.FintechColors
@@ -53,6 +54,8 @@ import com.example.financetracker.core.designsystem.FintechTypography
 import com.example.financetracker.core.designsystem.components.FintechCard
 import com.example.financetracker.core.designsystem.components.MetricBadge
 import com.example.financetracker.core.designsystem.components.MetricBadgeType
+import com.example.financetracker.core.designsystem.components.ScrollableGradientContainer
+import com.example.financetracker.core.designsystem.components.rememberLazyListScrollOffsetTracker
 import com.example.financetracker.core.util.Formatters
 import com.example.financetracker.data.repository.FinanceRepository
 import com.example.financetracker.presentation.transaction.AddTransactionSheet
@@ -62,8 +65,10 @@ import kotlinx.coroutines.launch
 @Composable
 fun DashboardScreen(
     userId: Long,
-    financeRepository: FinanceRepository
+    financeRepository: FinanceRepository,
+    isActive: Boolean = true
 ) {
+    val scrollTracker = rememberLazyListScrollOffsetTracker()
     var selectedMonth by remember { mutableStateOf(Formatters.currentMonthString()) }
     var isAddSheetVisible by remember { mutableStateOf(false) }
     var isBudgetSheetVisible by remember { mutableStateOf(false) }
@@ -90,17 +95,23 @@ fun DashboardScreen(
 
     val categoryMap = categories.associateBy { it.id }
 
-    Scaffold(
-        containerColor = Color.Transparent
-    ) { innerPadding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(horizontal = 20.dp),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 90.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
+    ScrollableGradientContainer(
+        scrollOffsetPx = { scrollTracker.scrollOffsetPx },
+        isActiveForStatusBar = isActive,
+        modifier = Modifier.nestedScroll(scrollTracker.nestedScrollConnection)
+    ) {
+        Scaffold(
+            containerColor = Color.Transparent
+        ) { innerPadding ->
+            LazyColumn(
+                state = scrollTracker.listState,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .padding(horizontal = 20.dp),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 90.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
             item {
                 Spacer(modifier = Modifier.height(8.dp))
                 // Top Action Bar
@@ -489,5 +500,6 @@ fun DashboardScreen(
                 }
             )
         }
+    }
     }
 }

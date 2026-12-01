@@ -1,5 +1,6 @@
 package com.example.financetracker.presentation.category
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -42,12 +43,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.financetracker.core.designsystem.CategoryIcons
 import com.example.financetracker.core.designsystem.FintechColors
 import com.example.financetracker.core.designsystem.FintechTypography
 import com.example.financetracker.core.designsystem.components.FintechCard
+import com.example.financetracker.core.designsystem.components.ScrollableGradientContainer
+import com.example.financetracker.core.designsystem.components.rememberLazyListScrollOffsetTracker
 import com.example.financetracker.data.local.entity.CategoryEntity
 import com.example.financetracker.data.repository.FinanceRepository
 import kotlinx.coroutines.launch
@@ -57,13 +62,17 @@ import kotlinx.coroutines.launch
 fun ManageCategoriesScreen(
     userId: Long,
     financeRepository: FinanceRepository,
+    isActive: Boolean = true,
     onBack: () -> Unit
 ) {
+    BackHandler(onBack = onBack)
+
     var selectedTab by remember { mutableIntStateOf(0) } // 0: Pengeluaran Bulanan, 1: Cold Wallet & Aset
     var isSheetOpen by remember { mutableStateOf(false) }
     var editingCategory by remember { mutableStateOf<CategoryEntity?>(null) }
     var categoryToDelete by remember { mutableStateOf<CategoryEntity?>(null) }
 
+    val scrollTracker = rememberLazyListScrollOffsetTracker()
     val coroutineScope = rememberCoroutineScope()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
@@ -72,67 +81,72 @@ fun ManageCategoriesScreen(
     val coldWalletCategories = categories.filter { it.type != "expense" }
     val displayCategories = if (selectedTab == 0) expenseCategories else coldWalletCategories
 
-    Scaffold(
-//        containerColor = androidx.compose.ui.graphics.Color.Transparent,
-        containerColor = FintechColors.PrimaryLight,
-        floatingActionButton = {
-            FloatingActionButton(
-                onClick = {
-                    editingCategory = null
-                    isSheetOpen = true
-                },
-                containerColor = FintechColors.Primary,
-                contentColor = FintechColors.TextInverse,
-                shape = CircleShape,
-                modifier = Modifier.padding(bottom = 76.dp)
-            ) {
-                Icon(Icons.Rounded.Add, contentDescription = "Tambah Kategori")
-            }
-        }
-    ) { innerPadding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(horizontal = 20.dp),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 90.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            // Header with Back Button
-            item {
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
+    ScrollableGradientContainer(
+        scrollOffsetPx = { scrollTracker.scrollOffsetPx },
+        isActiveForStatusBar = isActive,
+        modifier = Modifier.nestedScroll(scrollTracker.nestedScrollConnection)
+    ) {
+        Scaffold(
+            containerColor = Color.Transparent,
+            floatingActionButton = {
+                FloatingActionButton(
+                    onClick = {
+                        editingCategory = null
+                        isSheetOpen = true
+                    },
+                    containerColor = FintechColors.Primary,
+                    contentColor = FintechColors.TextInverse,
+                    shape = CircleShape,
+                    modifier = Modifier.padding(bottom = 76.dp)
                 ) {
-                    IconButton(
-                        onClick = onBack,
-                        modifier = Modifier
-                            .size(38.dp)
-                            .clip(CircleShape)
-                            .background(FintechColors.SurfaceSubtle)
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "Kembali",
-                            tint = FintechColors.TextPrimary
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Column {
-                        Text(
-                            text = "Kelola Kategori",
-                            style = FintechTypography.headlineMedium,
-                            color = FintechColors.TextPrimary
-                        )
-                        Text(
-                            text = "Atur pos pengeluaran & sumber aset",
-                            style = FintechTypography.bodyMedium,
-                            color = FintechColors.TextSecondary
-                        )
-                    }
+                    Icon(Icons.Rounded.Add, contentDescription = "Tambah Kategori")
                 }
             }
+        ) { innerPadding ->
+            LazyColumn(
+                state = scrollTracker.listState,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .padding(horizontal = 20.dp),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 90.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                // Header with Back Button
+                item {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconButton(
+                            onClick = onBack,
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(CircleShape)
+                                .background(Color.White.copy(alpha = 0.18f))
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                contentDescription = "Kembali",
+                                tint = FintechColors.TextInverse
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column {
+                            Text(
+                                text = "Kelola Kategori",
+                                style = FintechTypography.headlineMedium,
+                                color = FintechColors.TextInverse
+                            )
+                            Text(
+                                text = "Atur pos pengeluaran & sumber aset",
+                                style = FintechTypography.bodyMedium,
+                                color = FintechColors.TextInverse.copy(alpha = 0.85f)
+                            )
+                        }
+                    }
+                }
 
             // Tab Selector (Pengeluaran Bulanan vs Cold Wallet)
             item {
@@ -332,5 +346,6 @@ fun ManageCategoriesScreen(
             containerColor = FintechColors.Surface,
             shape = RoundedCornerShape(16.dp)
         )
+    }
     }
 }

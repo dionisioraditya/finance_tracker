@@ -17,17 +17,19 @@ import androidx.compose.ui.unit.dp
 import com.example.financetracker.core.datastore.UserPreferences
 import com.example.financetracker.core.designsystem.FintechColors
 import com.example.financetracker.core.designsystem.FintechTypography
+import com.example.financetracker.core.util.Formatters
 import com.example.financetracker.data.repository.AuthRepository
 import com.example.financetracker.data.repository.FinanceRepository
 import com.example.financetracker.presentation.auth.AuthScreen
 import com.example.financetracker.presentation.category.ManageCategoriesScreen
 import com.example.financetracker.presentation.coldwallet.ColdWalletScreen
 import com.example.financetracker.presentation.dashboard.DashboardScreen
+import com.example.financetracker.presentation.report.MonthlyReportScreen
 import com.example.financetracker.presentation.settings.SettingsScreen
 import com.example.financetracker.presentation.transaction.TransactionHistoryScreen
 import kotlinx.coroutines.launch
 
-@androidx.compose.material3.ExperimentalMaterial3Api
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun MainNavigation(
     authRepository: AuthRepository,
@@ -52,20 +54,23 @@ fun MainNavigation(
             pageCount = { Screen.bottomNavItems.size }
         )
         var isManageCategoriesOpen by remember { mutableStateOf(false) }
+        var selectedReportMonth by remember { mutableStateOf<String?>(null) }
+        var displayedReportMonth by remember { mutableStateOf<String?>(null) }
         var isGlobalAddSheetVisible by remember { mutableStateOf(false) }
         val globalAddSheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true)
         val categories by financeRepository.getCategories(activeUserId).collectAsState(initial = emptyList())
 
-        val currentScreen = if (isManageCategoriesOpen) {
-            Screen.ManageCategories
-        } else {
-            Screen.bottomNavItems.getOrElse(pagerState.currentPage) { Screen.Dashboard }
+        val isSubscreenOpen = isManageCategoriesOpen || selectedReportMonth != null
+        val currentScreen = when {
+            isManageCategoriesOpen -> Screen.ManageCategories
+            selectedReportMonth != null -> Screen.MonthlyReport
+            else -> Screen.bottomNavItems.getOrElse(pagerState.currentPage) { Screen.Dashboard }
         }
 
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(FintechColors.topBackgroundBrush())
+                .background(FintechColors.Background)
         ) {
             // Horizontal Pager for Smooth Slide Transitions & Gestures
             androidx.compose.foundation.pager.HorizontalPager(
@@ -73,23 +78,32 @@ fun MainNavigation(
                 modifier = Modifier.fillMaxSize(),
                 beyondViewportPageCount = 1
             ) { page ->
+                val isPageActive = !isSubscreenOpen && pagerState.currentPage == page
                 when (Screen.bottomNavItems[page]) {
                     Screen.Dashboard -> DashboardScreen(
                         userId = activeUserId,
-                        financeRepository = financeRepository
+                        financeRepository = financeRepository,
+                        isActive = isPageActive
                     )
                     Screen.ColdWallet -> ColdWalletScreen(
                         userId = activeUserId,
-                        financeRepository = financeRepository
+                        financeRepository = financeRepository,
+                        isActive = isPageActive,
+                        onOpenMonthlyReport = { month ->
+                            displayedReportMonth = month
+                            selectedReportMonth = month
+                        }
                     )
                     Screen.Transactions -> TransactionHistoryScreen(
                         userId = activeUserId,
-                        financeRepository = financeRepository
+                        financeRepository = financeRepository,
+                        isActive = isPageActive
                     )
                     Screen.Settings -> SettingsScreen(
                         authRepository = authRepository,
                         financeRepository = financeRepository,
                         userPreferences = userPreferences,
+                        isActive = isPageActive,
                         onManageCategories = { isManageCategoriesOpen = true },
                         onLogout = { }
                     )
@@ -113,15 +127,38 @@ fun MainNavigation(
                 ManageCategoriesScreen(
                     userId = activeUserId,
                     financeRepository = financeRepository,
+                    isActive = isManageCategoriesOpen,
                     onBack = { isManageCategoriesOpen = false }
                 )
             }
 
+            // Subscreen Slide Overlay: Monthly Report
+            androidx.compose.animation.AnimatedVisibility(
+                visible = selectedReportMonth != null,
+                enter = androidx.compose.animation.slideInHorizontally(
+                    initialOffsetX = { fullWidth -> fullWidth },
+                    animationSpec = androidx.compose.animation.core.tween(durationMillis = 300)
+                ) + androidx.compose.animation.fadeIn(),
+                exit = androidx.compose.animation.slideOutHorizontally(
+                    targetOffsetX = { fullWidth -> fullWidth },
+                    animationSpec = androidx.compose.animation.core.tween(durationMillis = 300)
+                ) + androidx.compose.animation.fadeOut(),
+                modifier = Modifier.fillMaxSize()
+            ) {
+                MonthlyReportScreen(
+                    userId = activeUserId,
+                    initialMonth = displayedReportMonth ?: Formatters.currentMonthString(),
+                    financeRepository = financeRepository,
+                    isActive = selectedReportMonth != null,
+                    onBack = { selectedReportMonth = null }
+                )
+            }
+
             // Floating Navigation Bar with Center "+" Action Button
-            if (!isManageCategoriesOpen) {
+            if (!isSubscreenOpen) {
                 FloatingBottomBar(
                     pagerState = pagerState,
-                    isSubscreenOpen = isManageCategoriesOpen,
+                    isSubscreenOpen = isSubscreenOpen,
                     onScreenSelected = { screen ->
                         val targetIndex = Screen.bottomNavItems.indexOf(screen)
                         if (targetIndex >= 0) {

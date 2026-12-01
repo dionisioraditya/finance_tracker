@@ -63,6 +63,67 @@ object Formatters {
     }
 
     /**
+     * Shifts a "YYYY-MM" month string by [offsetMonths] months.
+     */
+    fun shiftMonth(monthString: String, offsetMonths: Long): String {
+        return try {
+            val parts = monthString.split("-")
+            val year = parts[0].toInt()
+            val month = parts[1].toInt()
+            val shifted = LocalDate.of(year, month, 1).plusMonths(offsetMonths)
+            val monthStr = shifted.monthValue.toString().padStart(2, '0')
+            "${shifted.year}-$monthStr"
+        } catch (e: Exception) {
+            monthString
+        }
+    }
+
+    /**
+     * Returns the number of calendar days in a "YYYY-MM" month string.
+     */
+    fun daysInMonth(monthString: String): Int {
+        return try {
+            val parts = monthString.split("-")
+            val year = parts[0].toInt()
+            val month = parts[1].toInt()
+            LocalDate.of(year, month, 1).lengthOfMonth()
+        } catch (e: Exception) {
+            30
+        }
+    }
+
+    /**
+     * Formats an amount into compact Indonesian notation (e.g. "1,2jt", "450rb", "-12,5rb").
+     */
+    fun formatCompactCurrency(amount: Double): String {
+        val sign = if (amount < 0) "-" else ""
+        val abs = kotlin.math.abs(amount)
+        return when {
+            abs >= 1_000_000.0 -> {
+                val millions = abs / 1_000_000.0
+                val roundedTenth = kotlin.math.round(millions * 10.0) / 10.0
+                val text = if (roundedTenth % 1.0 == 0.0) {
+                    "${roundedTenth.toLong()}jt"
+                } else {
+                    String.format(rupiahLocale, "%.1fjt", roundedTenth)
+                }
+                "$sign$text"
+            }
+            abs >= 1_000.0 -> {
+                val thousands = abs / 1_000.0
+                val roundedTenth = kotlin.math.round(thousands * 10.0) / 10.0
+                val text = if (roundedTenth % 1.0 == 0.0) {
+                    "${roundedTenth.toLong()}rb"
+                } else {
+                    String.format(rupiahLocale, "%.1frb", roundedTenth)
+                }
+                "$sign$text"
+            }
+            else -> "$sign${abs.toLong()}"
+        }
+    }
+
+    /**
      * Converts raw exception messages (network errors, timeouts, etc.) into clean user-friendly text.
      */
     fun humanizeError(throwable: Throwable?): String {
